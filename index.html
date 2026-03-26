@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>Highway Wheelie 3D - Remastered</title>
+    <style>
+        :root {
+            --primary: #00ffcc;
+            --primary-dark: #00b894;
+            --danger: #ff4757;
+            --warning: #ffb142;
+            --bg-dark: rgba(15, 32, 39, 0.85);
+            --glass-bg: rgba(0, 0, 0, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #0f2027 0%, #203a43 40%, #2c5364 100%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none; 
+            color: white;
+            user-select: none;
+        }
+        
+        .coin-icon {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            background: radial-gradient(circle at 30% 30%, #ffeaa7, #fdcb6e, #e1b12c);
+            border-radius: 50%;
+            border: 2px solid #b38c1a;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5), inset 0 0 4px rgba(255,255,255,0.8);
+            text-align: center;
+            line-height: 18px;
+            font-size: 14px;
+            font-weight: 900;
+            color: #d49300;
+            text-shadow: 0px 1px 1px rgba(255,255,255,0.5);
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+        .coin-icon::after { content: 'C'; }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            transition: opacity 0.3s ease, visibility 0.3s;
+        }
+        
+        .hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        h1 { 
+            font-size: 50px; 
+            margin-bottom: 20px; 
+            text-shadow: 0 0 25px var(--primary); 
+            letter-spacing: 3px; 
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .menu-stats {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 25px;
+            font-size: 20px;
+            font-weight: bold;
+            background: var(--glass-bg);
+            padding: 10px 25px;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-row { display: flex; gap: 15px; margin-top: 10px; }
+
+        button {
+            margin: 8px;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--primary-dark), #00cec9);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 206, 201, 0.3);
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 200px;
+        }
+        
+        button:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 206, 201, 0.5); filter: brightness(1.1); }
+        button:active:not(:disabled) { transform: translateY(1px) scale(0.97); box-shadow: 0 4px 15px rgba(0, 206, 201, 0.4); }
+        button.danger { background: linear-gradient(45deg, var(--danger), #ff6b81); box-shadow: 0 6px 20px rgba(255, 71, 87, 0.3); }
+        button.danger:hover:not(:disabled) { box-shadow: 0 10px 25px rgba(255, 71, 87, 0.5); }
+        button.warning { background: linear-gradient(45deg, var(--warning), #feca57); box-shadow: 0 6px 20px rgba(255, 177, 66, 0.3); color: #2f3542; }
+        button.warning:hover:not(:disabled) { box-shadow: 0 10px 25px rgba(255, 177, 66, 0.5); }
+        button.secondary { background: linear-gradient(45deg, #636e72, #b2bec3); box-shadow: 0 6px 20px rgba(99, 110, 114, 0.3); }
+        button.secondary:hover:not(:disabled) { box-shadow: 0 10px 25px rgba(99, 110, 114, 0.5); }
+        button.youtube { background: linear-gradient(45deg, #ff0000, #cc0000); box-shadow: 0 6px 20px rgba(255, 0, 0, 0.3); min-width: 130px; padding: 12px 20px; }
+        button.youtube:hover:not(:disabled) { box-shadow: 0 10px 25px rgba(255, 0, 0, 0.5); }
+        button.settings-btn { background: #2f3542; min-width: 130px; padding: 12px 20px; box-shadow: 0 6px 20px rgba(0,0,0, 0.4); border: 1px solid #555;}
+        button:disabled { background: rgba(255,255,255,0.1); color: #888; box-shadow: none; cursor: not-allowed; border: 1px solid rgba(255,255,255,0.05); }
+
+        /* Custom Input */
+        input[type="text"] {
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 50px;
+            border: 2px solid var(--glass-border);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            text-align: center;
+            outline: none;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 15px rgba(0,255,204,0.3); }
+
+        /* Settings Switch */
+        .switch-container { display: flex; align-items: center; gap: 15px; margin: 20px 0; font-size: 18px; font-weight: bold; }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.2); transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); box-shadow: 0 0 15px rgba(0,255,204,0.5); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* In-Game UI Elements */
+        #gameUI {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .hud-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 8px 20px;
+            display: flex;
+            gap: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-box { display: flex; flex-direction: column; pointer-events: auto; align-items: center;}
+        .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #b2bec3; margin-bottom: 2px; }
+        .stat-value { font-size: 22px; font-weight: 900; }
+        #wheelVal { color: var(--primary); } 
+
+        #pauseBtn {
+            pointer-events: auto;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: white;
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            font-size: 18px;
+            font-weight: 900;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            transition: all 0.2s;
+        }
+        #pauseBtn:hover { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+
+        #boostTimerHUD {
+            position: absolute;
+            top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px);
+            border: 2px solid var(--primary); border-radius: 30px;
+            padding: 8px 25px; font-size: 18px; font-weight: 900; color: white;
+            z-index: 10; box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
+            pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+            display: flex; align-items: center; gap: 10px; flex-direction: column;
+        }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 15px rgba(0,255,204,0.4); } 50% { box-shadow: 0 0 30px rgba(0,255,204,0.8); } 100% { box-shadow: 0 0 15px rgba(0,255,204,0.4); } }
+        #boostTimerHUD.active-anim { animation: pulseGlow 2s infinite; }
+
+        /* Powerup Buttons Bottom Left */
+        .powerup-btn {
+            position: absolute; left: 25px;
+            background: var(--glass-bg); backdrop-filter: blur(12px);
+            border: 2px solid; border-radius: 15px;
+            padding: 8px 15px; cursor: pointer; z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 8px 20px rgba(0,0,0, 0.4);
+            pointer-events: auto; transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .powerup-btn:hover { transform: translateY(-3px); filter: brightness(1.2); }
+        .powerup-btn:active { transform: translateY(1px) scale(0.95); }
+        .powerup-btn.active-boost { pointer-events: none; background: rgba(0,0,0,0.8); transform: scale(0.95); opacity: 0.8; }
+
+        #boostInGameUI { bottom: 25px; border-color: var(--danger); box-shadow: 0 5px 15px rgba(255, 71, 87, 0.3); }
+        #flyInGameUI { bottom: 110px; border-color: var(--warning); box-shadow: 0 5px 15px rgba(255, 177, 66, 0.3); }
+
+        /* Shop System - SCALED DOWN */
+        .shop-tabs-container {
+            display: flex; gap: 10px; margin-bottom: 15px;
+            background: rgba(0,0,0,0.3); padding: 5px; border-radius: 50px;
+        }
+        .shop-tab-btn { margin: 0; min-width: 120px; padding: 10px 20px; font-size: 14px; background: transparent; box-shadow: none; color: #aaa; }
+        .shop-tab-btn:hover { background: rgba(255,255,255,0.05); color: white; transform: none; box-shadow: none; }
+        .shop-tab-btn.active { background: linear-gradient(45deg, var(--primary-dark), #00cec9); color: white; box-shadow: 0 4px 15px rgba(0, 206, 201, 0.4); }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            width: 95%;
+            max-width: 700px;
+            margin-bottom: 10px;
+        }
+
+        .shop-item {
+            background: var(--glass-bg); border: 2px solid var(--glass-border);
+            border-radius: 15px; padding: 12px; text-align: center;
+            display: flex; flex-direction: column; align-items: center;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .shop-item:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.4); }
+        .shop-item.equipped { border-color: var(--primary); background: rgba(0, 255, 204, 0.05); box-shadow: inset 0 0 15px rgba(0, 255, 204, 0.1); }
+        .shop-item.equipped:hover { transform: none; }
+        .color-preview { width: 50px; height: 25px; border-radius: 6px; margin-bottom: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 2px 5px rgba(0,0,0,0.4); }
+        .shop-item h3 { margin: 0 0 6px 0; font-size: 15px; font-weight: 800; }
+        .shop-item p { margin: 0 0 10px 0; font-size: 11px; color: #b2bec3; line-height: 1.3; }
+        .shop-btn { min-width: 100%; padding: 8px; font-size: 13px; margin: 0; margin-top: auto; }
+        
+        /* Modals */
+        .modal-box {
+            background: var(--glass-bg);
+            border: 2px solid var(--glass-border);
+            padding: 30px 40px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gameUI" class="hidden">
+        <div class="hud-panel">
+            <div class="stat-box">
+                <span class="stat-label">Tires</span>
+                <span class="stat-value"><span id="wheelVal">4</span><span style="color:#666; font-size:16px;">/<span id="wheelMax">5</span></span></span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">Score</span>
+                <span class="stat-value" id="scoreVal">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">Coins</span>
+                <span class="stat-value"><span class="coin-icon"></span><span id="coinInGameVal">0</span></span>
+            </div>
+        </div>
+        <div id="pauseBtn" onclick="togglePause()">||</div>
+    </div>
+
+    <div id="boostTimerHUD" class="hidden">
+        <div id="coinTimerRow" style="display:none; align-items:center; gap:8px;">
+            <span style="color:var(--danger); text-shadow: 0 2px 5px rgba(255,0,0,0.5);">3X COINS</span> | <span id="boostTimeLeft">0</span>s
+        </div>
+        <div id="flyTimerRow" style="display:none; align-items:center; gap:8px;">
+            <span style="color:var(--warning); text-shadow: 0 2px 5px rgba(255,177,66,0.5);">HOVER ACTIVE</span> | <span id="flyTimeLeft">0</span>s
+        </div>
+    </div>
+
+    <div id="flyInGameUI" class="powerup-btn hidden" onclick="activateFly()">
+        <div style="display:flex; align-items:center; gap:4px; margin-bottom: 2px;">
+            <span style="color:var(--warning); font-weight:900; font-size:20px;">🚀 HOVER</span>
+        </div>
+        <div style="font-size:10px; color:#b2bec3; font-weight: 800;">OWNED: <span id="flyOwnedAmt" style="color:white;">0</span></div>
+    </div>
+
+    <div id="boostInGameUI" class="powerup-btn hidden" onclick="activateBoost()">
+        <div style="display:flex; align-items:center; gap:4px; margin-bottom: 2px;">
+            <span class="coin-icon" style="width:16px; height:16px; line-height:14px; font-size:10px;"></span> 
+            <span style="color:var(--danger); font-weight:900; font-size:20px;">3X</span>
+        </div>
+        <div style="font-size:10px; color:#b2bec3; font-weight: 800;">OWNED: <span id="boostOwnedAmt" style="color:white;">0</span></div>
+    </div>
+
+    <div id="homeScreen" class="screen">
+        <h1 style="font-size: 60px;">Highway Wheelie</h1>
+        <div class="menu-stats">
+            <span>Score: <span id="menuHighScore" style="color:var(--primary);">0</span></span>
+            <span><span class="coin-icon"></span> <span id="menuCoins">0</span></span>
+        </div>
+        <button onclick="startGame()" style="font-size: 22px; padding: 18px 50px;">Race Now</button>
+        <button onclick="openShop()" class="secondary">Garage</button>
+        
+        <div class="btn-row">
+            <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+            <button class="youtube" onclick="openYT()">▶ YouTube</button>
+        </div>
+    </div>
+
+    <div id="ytScreen" class="screen hidden">
+        <div class="modal-box">
+            <h2 style="margin-top:0; color:#ff0000;">Highway Wheelie</h2>
+            <p style="font-size: 20px; font-weight:bold;">Made by Vewerty Ploik</p>
+            <a href="https://youtube.com/@vewertyploik?si=T0g9uU_me6p6Yx0s" target="_blank" style="display:block; margin: 20px 0; color:var(--primary); font-size: 18px; text-decoration: none; font-weight:bold;">Visit Channel</a>
+            <button onclick="closeYT()" class="secondary" style="min-width: 150px; padding: 10px;">Close</button>
+        </div>
+    </div>
+
+    <div id="settingsScreen" class="screen hidden">
+        <h1 style="font-size: 40px; margin-bottom: 5px;">Settings</h1>
+        
+        <div class="switch-container">
+            <span>Flying Cones & Tires</span>
+            <label class="switch">
+                <input type="checkbox" id="flyingObsToggle" onchange="toggleFlyingObs()">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div style="background:rgba(0,0,0,0.5); padding: 20px; border-radius: 20px; margin-top: 10px; border: 1px solid var(--glass-border);">
+            <h3 style="margin-top:0;">Secret Code</h3>
+            <div style="display:flex; gap: 10px;">
+                <input type="text" id="promoCode" placeholder="Enter Code..." autocomplete="off">
+                <button onclick="claimCode()" style="min-width: 100px; margin:0; padding: 0 20px;">Claim</button>
+            </div>
+        </div>
+
+        <button onclick="closeSettings()" class="secondary" style="margin-top: 30px;">Back</button>
+    </div>
+
+    <div id="shopScreen" class="screen hidden">
+        <h1 style="font-size: 36px; margin-bottom: 5px;">The Shop</h1>
+        <div class="menu-stats" style="margin-bottom: 15px; padding: 6px 20px; font-size: 18px;">
+            <span><span class="coin-icon"></span> <span id="shopCoins">0</span></span>
+        </div>
+        
+        <div class="shop-tabs-container">
+            <button id="tabGarage" class="shop-tab-btn active" onclick="switchShopTab('garage')">Paint Jobs</button>
+            <button id="tabUpgrades" class="shop-tab-btn" onclick="switchShopTab('upgrades')">Upgrades</button>
+        </div>
+
+        <div id="garageContainer" class="shop-grid"></div>
+        <div id="upgradesContainer" class="shop-grid hidden"></div>
+
+        <button onclick="closeShop()" class="secondary" style="margin-top: 10px; min-width: 180px; padding: 10px;">Back</button>
+    </div>
+
+    <div id="pauseScreen" class="screen hidden">
+        <h1 style="font-size: 50px;">Paused</h1>
+        <button onclick="togglePause()">Resume</button>
+        <button onclick="quitToMenu()" class="danger">Quit Run</button>
+    </div>
+
+    <div id="gameOverScreen" class="screen hidden">
+        <h1 style="color: var(--danger); text-shadow: 0 0 30px rgba(255, 71, 87, 0.8);">Wrecked!</h1>
+        <p style="font-size: 24px; margin-bottom: 5px; font-weight: 800;">Score: <span id="endScore" style="color:var(--primary);">0</span></p>
+        <p style="font-size: 18px; color: #b2bec3; margin-bottom: 30px; font-weight: bold;">Earned <span class="coin-icon"></span> <span id="endCoins" style="color:white;">0</span></p>
+        <button onclick="startGame()">Race Again</button>
+        <button onclick="quitToMenu()" class="secondary">Main Menu</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- Game State & Economy ---
+        let gameState = 'menu'; 
+        let score = 0; let speed = 0.6; let distanceSinceLastObstacle = 0;
+        let nextWheelScore = 100; let nextCoinScoreTarget = 5; let coinsEarnedThisRun = 0;
+
+        // Load Save Data
+        let highScore = parseInt(localStorage.getItem('hw_highScore')) || 0;
+        let totalCoins = parseInt(localStorage.getItem('hw_coins')) || 0;
+        let unlockedColors = JSON.parse(localStorage.getItem('hw_unlocked')) || ['#ff1e3c'];
+        let equippedColor = localStorage.getItem('hw_equipped') || '#ff1e3c';
+        
+        // Upgrade Data
+        let extraTireUnlocked = localStorage.getItem('hw_extraTire') === 'true';
+        let extraTireEquipped = localStorage.getItem('hw_extraTireEq') === 'true';
+        let coinBoostsOwned = parseInt(localStorage.getItem('hw_coinBoosts')) || 0;
+        let flyBoostsOwned = parseInt(localStorage.getItem('hw_flyBoosts')) || 0;
+        
+        // Settings Data
+        let flyingObsEnabled = localStorage.getItem('hw_flyingObs') === 'true';
+        document.getElementById('flyingObsToggle').checked = flyingObsEnabled;
+
+        let maxWheels = 5;
+        let boostEndTime = 0; 
+        let flyEndTime = 0;
+
+        // Shop Data
+        const carColors = [
+            { id: 'red', hex: '#ff1e3c', price: 0, name: 'Classic Red' },
+            { id: 'blue', hex: '#1e90ff', price: 20, name: 'Ocean Blue' },
+            { id: 'green', hex: '#2ed573', price: 50, name: 'Neon Green' },
+            { id: 'purple', hex: '#9b59b6', price: 100, name: 'Royal Purple' },
+            { id: 'black', hex: '#2f3542', price: 150, name: 'Stealth Black' },
+            { id: 'white', hex: '#ffffff', price: 200, name: 'Arctic White' },
+            { id: 'gold', hex: '#f1c40f', price: 300, name: 'Solid Gold' }
+        ];
+
+        // UI Elements
+        const screens = {
+            home: document.getElementById('homeScreen'), shop: document.getElementById('shopScreen'),
+            gameUI: document.getElementById('gameUI'), pause: document.getElementById('pauseScreen'),
+            gameOver: document.getElementById('gameOverScreen'), yt: document.getElementById('ytScreen'),
+            settings: document.getElementById('settingsScreen')
+        };
+        const boostBtnUI = document.getElementById('boostInGameUI');
+        const flyBtnUI = document.getElementById('flyInGameUI');
+        const timerHUD = document.getElementById('boostTimerHUD');
+
+        function updateMenuText() {
+            document.getElementById('menuHighScore').innerText = highScore;
+            document.getElementById('menuCoins').innerText = totalCoins;
+            document.getElementById('shopCoins').innerText = totalCoins;
+            document.getElementById('boostOwnedAmt').innerText = coinBoostsOwned;
+            document.getElementById('flyOwnedAmt').innerText = flyBoostsOwned;
+        }
+        updateMenuText();
+
+        function saveData() {
+            localStorage.setItem('hw_highScore', highScore); localStorage.setItem('hw_coins', totalCoins);
+            localStorage.setItem('hw_unlocked', JSON.stringify(unlockedColors)); localStorage.setItem('hw_equipped', equippedColor);
+            localStorage.setItem('hw_extraTire', extraTireUnlocked); localStorage.setItem('hw_extraTireEq', extraTireEquipped);
+            localStorage.setItem('hw_coinBoosts', coinBoostsOwned); localStorage.setItem('hw_flyBoosts', flyBoostsOwned);
+            localStorage.setItem('hw_flyingObs', flyingObsEnabled);
+            updateMenuText();
+        }
+
+        // --- Basic UI Toggles ---
+        function switchScreen(screenId) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            if(screenId) screens[screenId].classList.remove('hidden');
+        }
+        function openYT() { switchScreen('yt'); }
+        function closeYT() { switchScreen('home'); }
+        function openSettings() { switchScreen('settings'); document.getElementById('promoCode').value = ''; }
+        function closeSettings() { switchScreen('home'); }
+        function toggleFlyingObs() { flyingObsEnabled = document.getElementById('flyingObsToggle').checked; saveData(); }
+
+        function claimCode() {
+            let code = document.getElementById('promoCode').value.trim().toUpperCase();
+            if (code === 'BBQ') {
+                if (localStorage.getItem('hw_claimed_BBQ') === 'true') { alert('You already claimed this secret code!'); } 
+                else {
+                    totalCoins += 500;
+                    localStorage.setItem('hw_claimed_BBQ', 'true');
+                    saveData();
+                    alert('SECRET FOUND! +500 Coins added to your garage.');
+                    document.getElementById('promoCode').value = '';
+                }
+            } else { alert('Invalid Code.'); }
+        }
+
+        // --- Three.js Setup ---
+        let scene, camera, renderer, car;
+        let obstacles = [], flyingObjects = [], roadLinesGroup;
+        let currentLane = 0; const laneWidth = 3;
+        let numWheels = 4; let wheelMeshes = [null, null, null, null, null, null]; 
+        
+        const wheelSlots = [
+            { pos: [-1.0, 0.4, -1.2], rot: [0, 0, 0] }, { pos: [1.0, 0.4, -1.2], rot: [0, 0, 0] }, 
+            { pos: [-1.0, 0.4, 1.2], rot: [0, 0, 0] }, { pos: [1.0, 0.4, 1.2], rot: [0, 0, 0] },
+            { pos: [0, 0.8, 2.15], rot: [0, Math.PI / 2, 0] }, { pos: [0, 1.45, 2.15], rot: [0, Math.PI / 2, 0] }
+        ];
+
+        let baseConeModel;
+
+        init3D(); animate(); 
+
+        function init3D() {
+            scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x2c5364, 0.015); 
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.set(0, 6, 12); camera.lookAt(0, 0, -10);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true; document.body.appendChild(renderer.domElement);
+
+            setupEnvironment(); createConeTemplate(); setupControls();
+            window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }, false);
+        }
+
+        function setupEnvironment() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(30, 50, 20); dirLight.castShadow = true;
+            dirLight.shadow.camera.left = -25; dirLight.shadow.camera.right = 25; dirLight.shadow.camera.top = 25; dirLight.shadow.camera.bottom = -25; scene.add(dirLight);
+
+            const road = new THREE.Mesh(new THREE.PlaneGeometry(14, 300), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.8 }));
+            road.rotation.x = -Math.PI / 2; road.receiveShadow = true; scene.add(road);
+
+            const grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshStandardMaterial({ color: 0x112211, roughness: 1.0 }));
+            grass.rotation.x = -Math.PI / 2; grass.position.y = -0.1; scene.add(grass);
+
+            roadLinesGroup = new THREE.Group();
+            const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x222222 }); 
+            for(let i = 0; i < 40; i++) {
+                let l1 = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 3), lineMat); l1.position.set(-1.5, 0.02, -i * 6); l1.rotation.x = -Math.PI/2; roadLinesGroup.add(l1);
+                let l2 = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 3), lineMat); l2.position.set(1.5, 0.02, -i * 6); l2.rotation.x = -Math.PI/2; roadLinesGroup.add(l2);
+            }
+            scene.add(roadLinesGroup);
+        }
+
+        function createCar() {
+            if (car) scene.remove(car);
+            car = new THREE.Group();
+            
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 4), new THREE.MeshStandardMaterial({ color: equippedColor, metalness: 0.6, roughness: 0.2 }));
+            chassis.position.y = 0.6; chassis.castShadow = true; car.add(chassis);
+
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x050505, metalness: 1.0, roughness: 0.0 }));
+            cabin.position.set(0, 1.2, -0.2); car.add(cabin);
+
+            // Headlights & Tail
+            const lightGeo = new THREE.BoxGeometry(0.4, 0.2, 0.1);
+            const hlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.0 });
+            let hlL = new THREE.Mesh(lightGeo, hlMat); hlL.position.set(-0.6, 0.7, -2.01); car.add(hlL);
+            let hlR = new THREE.Mesh(lightGeo, hlMat); hlR.position.set(0.6, 0.7, -2.01); car.add(hlR);
+
+            const tlMat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0x550000 });
+            let tlL = new THREE.Mesh(lightGeo, tlMat); tlL.position.set(-0.6, 0.7, 2.01); car.add(tlL);
+            let tlR = new THREE.Mesh(lightGeo, tlMat); tlR.position.set(0.6, 0.7, 2.01); car.add(tlR);
+
+            scene.add(car);
+            wheelMeshes = [null, null, null, null, null, null];
+            for (let i = 0; i < 4; i++) addWheelToCar(i);
+        }
+
+        function createWheelMesh(isCollectible = false) {
+            const wGrp = new THREE.Group();
+            const tire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.13, 16, 32), new THREE.MeshStandardMaterial({ color: isCollectible?0x222222:0x0a0a0a, roughness: 0.8 }));
+            tire.rotation.y = Math.PI / 2; wGrp.add(tire);
+
+            const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.28, 32); rimGeo.rotateZ(Math.PI / 2);
+            const rim = new THREE.Mesh(rimGeo, new THREE.MeshStandardMaterial({ color: isCollectible?0x00ffcc:0xaaaaaa, metalness: 0.9, roughness: 0.1, emissive: isCollectible?0x00ffcc:0x000000, emissiveIntensity: isCollectible?0.7:0 }));
+            wGrp.add(rim);
+
+            if (isCollectible) wGrp.add(new THREE.PointLight(0x00ffcc, 1.5, 6));
+            return wGrp;
+        }
+
+        function addWheelToCar(slotIndex) {
+            if (slotIndex >= maxWheels || wheelMeshes[slotIndex] !== null) return; 
+            const w = createWheelMesh(false);
+            w.position.set(...wheelSlots[slotIndex].pos); w.rotation.set(...wheelSlots[slotIndex].rot);
+            car.add(w); wheelMeshes[slotIndex] = w;
+        }
+
+        function createConeTemplate() {
+            baseConeModel = new THREE.Group();
+            const orange = new THREE.MeshStandardMaterial({ color: 0xff4500, roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+            let b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 0.9), orange); b.position.y = 0.05;
+            let bt = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 0.5, 16), orange); bt.position.y = 0.35;
+            let m = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.3, 16), white); m.position.y = 0.75;
+            let t = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.18, 0.4, 16), orange); t.position.y = 1.1;
+            baseConeModel.add(b, bt, m, t);
+        }
+
+        function spawnObstacle() {
+            const lane = Math.floor(Math.random() * 3) - 1; 
+            let obs;
+            if (score >= nextWheelScore) {
+                obs = createWheelMesh(true); obs.userData.type = 'tire'; nextWheelScore += 100; 
+                obs.position.set(lane * laneWidth, 0.6, -100); 
+            } else {
+                obs = baseConeModel.clone(); obs.userData.type = 'cone';
+                obs.position.set(lane * laneWidth, 0, -100); 
+            }
+            
+            // If setting enabled, they spawn slightly higher and hover
+            if (flyingObsEnabled) { obs.userData.hovering = true; obs.userData.baseY = (obs.userData.type==='tire')? 1.5 : 1.0; }
+
+            scene.add(obs); obstacles.push(obs);
+        }
+
+        // --- Controls & Flow ---
+        function startGame() {
+            maxWheels = extraTireEquipped ? 6 : 5; document.getElementById('wheelMax').innerText = maxWheels;
+            clearBoard(); createCar();
+            score = 0; speed = 0.6; currentLane = 0; numWheels = 4; nextWheelScore = 100; nextCoinScoreTarget = 5; coinsEarnedThisRun = 0;
+            boostEndTime = 0; flyEndTime = 0;
+
+            document.getElementById('wheelVal').innerText = numWheels; document.getElementById('scoreVal').innerText = 0; document.getElementById('coinInGameVal').innerText = totalCoins;
+
+            timerHUD.classList.add('hidden'); timerHUD.classList.remove('active-anim');
+            document.getElementById('coinTimerRow').style.display = 'none'; document.getElementById('flyTimerRow').style.display = 'none';
+
+            if (coinBoostsOwned > 0) { boostBtnUI.classList.remove('hidden'); boostBtnUI.classList.remove('active-boost'); } else { boostBtnUI.classList.add('hidden'); }
+            if (flyBoostsOwned > 0) { flyBtnUI.classList.remove('hidden'); flyBtnUI.classList.remove('active-boost'); } else { flyBtnUI.classList.add('hidden'); }
+
+            gameState = 'playing'; switchScreen(null); screens.gameUI.classList.remove('hidden');
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused'; switchScreen('pause'); screens.gameUI.classList.add('hidden');
+                boostBtnUI.classList.add('hidden'); flyBtnUI.classList.add('hidden'); timerHUD.classList.add('hidden');
+            } else if (gameState === 'paused') {
+                gameState = 'playing'; switchScreen(null); screens.gameUI.classList.remove('hidden');
+                if (coinBoostsOwned > 0 || Date.now() < boostEndTime) boostBtnUI.classList.remove('hidden');
+                if (flyBoostsOwned > 0 || Date.now() < flyEndTime) flyBtnUI.classList.remove('hidden');
+                if (Date.now() < boostEndTime || Date.now() < flyEndTime) timerHUD.classList.remove('hidden');
+            }
+        }
+
+        function quitToMenu() {
+            gameState = 'menu'; clearBoard(); if(car) scene.remove(car);
+            boostBtnUI.classList.add('hidden'); flyBtnUI.classList.add('hidden'); timerHUD.classList.add('hidden'); switchScreen('home');
+        }
+
+        function clearBoard() {
+            [...obstacles, ...flyingObjects.map(obj => obj.mesh)].forEach(mesh => scene.remove(mesh));
+            obstacles = []; flyingObjects = [];
+        }
+
+        function activateBoost() {
+            if (coinBoostsOwned > 0 && Date.now() > boostEndTime) {
+                coinBoostsOwned--; boostEndTime = Date.now() + 60000; saveData();
+                boostBtnUI.classList.add('active-boost');
+                timerHUD.classList.remove('hidden'); timerHUD.classList.add('active-anim'); document.getElementById('coinTimerRow').style.display = 'flex';
+            }
+        }
+
+        function activateFly() {
+            if (flyBoostsOwned > 0 && Date.now() > flyEndTime) {
+                flyBoostsOwned--; flyEndTime = Date.now() + 30000; saveData(); // 30s Flying
+                flyBtnUI.classList.add('active-boost');
+                timerHUD.classList.remove('hidden'); timerHUD.classList.add('active-anim'); document.getElementById('flyTimerRow').style.display = 'flex';
+            }
+        }
+
+        function setupControls() {
+            const canvas = renderer.domElement; let startX = null;
+            canvas.addEventListener('pointerdown', e => { startX = e.clientX; });
+            canvas.addEventListener('pointerup', e => {
+                if (startX === null || gameState !== 'playing') return;
+                let diff = e.clientX - startX;
+                if (diff > 30 && currentLane < 1) currentLane++; 
+                if (diff < -30 && currentLane > -1) currentLane--; 
+                startX = null;
+            });
+            window.addEventListener('keydown', e => {
+                if (gameState !== 'playing') return;
+                if (e.key === "ArrowLeft" || e.key === "a") if (currentLane > -1) currentLane--;
+                if (e.key === "ArrowRight" || e.key === "d") if (currentLane < 1) currentLane++;
+                if (e.key === "Escape" || e.key === "p") togglePause();
+            });
+        }
+
+        function handleCollision(obj, index) {
+            obstacles.splice(index, 1);
+            if (obj.userData.type === 'tire') {
+                scene.remove(obj);
+                if (numWheels < maxWheels) {
+                    const emptySlot = wheelMeshes.findIndex((m, i) => m === null && i < maxWheels);
+                    if (emptySlot !== -1) { addWheelToCar(emptySlot); numWheels++; }
+                }
+                document.getElementById('wheelVal').innerText = numWheels;
+            } else {
+                flyingObjects.push({ mesh: obj, vx: (Math.random()-0.5)*0.6, vy: Math.random()*0.4+0.4, vz: Math.random()*0.2+0.2, rx: Math.random()*0.4, ry: Math.random()*0.4 });
+                loseWheel();
+            }
+        }
+
+        function loseWheel() {
+            if (numWheels <= 0) return;
+            let mainSlots = []; for (let i = 0; i < 4; i++) if (wheelMeshes[i] !== null) mainSlots.push(i);
+            
+            let slotToLose = -1;
+            if (mainSlots.length > 0) slotToLose = mainSlots[Math.floor(Math.random() * mainSlots.length)];
+            else if (wheelMeshes[5] !== null) slotToLose = 5; else if (wheelMeshes[4] !== null) slotToLose = 4;
+
+            if (slotToLose !== -1) {
+                const lostWheel = wheelMeshes[slotToLose]; wheelMeshes[slotToLose] = null; numWheels--; document.getElementById('wheelVal').innerText = numWheels;
+                const targetPos = new THREE.Vector3(); lostWheel.getWorldPosition(targetPos); scene.attach(lostWheel); lostWheel.position.copy(targetPos);
+                flyingObjects.push({ mesh: lostWheel, vx: (Math.random()-0.5)*0.5, vy: Math.random()*0.4+0.3, vz: Math.random()*0.2+0.1, rx: Math.random()*0.4, ry: Math.random()*0.4 });
+
+                if (slotToLose < 4) {
+                    let spareSlot = wheelMeshes[5] !== null ? 5 : (wheelMeshes[4] !== null ? 4 : -1);
+                    if (spareSlot !== -1) {
+                        const spare = wheelMeshes[spareSlot]; wheelMeshes[spareSlot] = null; wheelMeshes[slotToLose] = spare;
+                        spare.position.set(...wheelSlots[slotToLose].pos); spare.rotation.set(...wheelSlots[slotToLose].rot);
+                    }
+                }
+                if (numWheels === 0) gameOver();
+            }
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            if (Math.floor(score) > highScore) highScore = Math.floor(score); saveData();
+            document.getElementById('endScore').innerText = Math.floor(score); document.getElementById('endCoins').innerText = coinsEarnedThisRun;
+            boostBtnUI.classList.add('hidden'); flyBtnUI.classList.add('hidden'); timerHUD.classList.add('hidden'); switchScreen('gameOver');
+        }
+
+        // --- Shop & Upgrades Logic ---
+        function openShop() { gameState = 'shop'; renderGarage(); renderUpgrades(); switchShopTab('garage'); switchScreen('shop'); }
+        function closeShop() { gameState = 'menu'; switchScreen('home'); }
+        function switchShopTab(tab) {
+            document.getElementById('tabGarage').classList.remove('active'); document.getElementById('tabUpgrades').classList.remove('active');
+            document.getElementById('garageContainer').classList.add('hidden'); document.getElementById('upgradesContainer').classList.add('hidden');
+            if(tab === 'garage') { document.getElementById('tabGarage').classList.add('active'); document.getElementById('garageContainer').classList.remove('hidden'); } 
+            else { document.getElementById('tabUpgrades').classList.add('active'); document.getElementById('upgradesContainer').classList.remove('hidden'); }
+        }
+
+        function renderGarage() {
+            const container = document.getElementById('garageContainer'); container.innerHTML = '';
+            carColors.forEach(color => {
+                const isUnlocked = unlockedColors.includes(color.hex); const isEquipped = equippedColor === color.hex;
+                const div = document.createElement('div'); div.className = `shop-item ${isEquipped ? 'equipped' : ''}`;
+                
+                let btnHtml = '';
+                if (isEquipped) btnHtml = `<button class="shop-btn secondary" disabled>Equipped</button>`;
+                else if (isUnlocked) btnHtml = `<button class="shop-btn" onclick="equipColor('${color.hex}')">Equip</button>`;
+                else {
+                    const canAfford = totalCoins >= color.price;
+                    btnHtml = `<button class="shop-btn ${canAfford ? '' : 'secondary'}" ${canAfford ? '' : 'disabled'} onclick="buyColor('${color.hex}', ${color.price})">${color.price} Coins</button>`;
+                }
+                div.innerHTML = `<div class="color-preview" style="background-color: ${color.hex};"></div><h3>${color.name}</h3>${btnHtml}`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderUpgrades() {
+            const container = document.getElementById('upgradesContainer'); container.innerHTML = '';
+
+            const tireDiv = document.createElement('div'); tireDiv.className = `shop-item ${extraTireEquipped ? 'equipped' : ''}`;
+            let tireBtnHtml = extraTireUnlocked ? (extraTireEquipped ? `<button class="shop-btn danger" onclick="toggleExtraTire(false)">Unequip</button>` : `<button class="shop-btn" onclick="toggleExtraTire(true)">Equip</button>`) : `<button class="shop-btn ${(totalCoins >= 100) ? '' : 'secondary'}" ${(totalCoins >= 100) ? '' : 'disabled'} onclick="buyExtraTire()">100 Coins</button>`;
+            tireDiv.innerHTML = `<h3>Extra Tire</h3><p>Expands trunk space! Max tires: 6.</p>${tireBtnHtml}`;
+            container.appendChild(tireDiv);
+
+            const boostDiv = document.createElement('div'); boostDiv.className = 'shop-item';
+            boostDiv.innerHTML = `<h3>Coin Boost</h3><p>3X Coins for 60s.<br><b style="color:var(--danger);">Owned: ${coinBoostsOwned}</b></p><button class="shop-btn ${(totalCoins >= 100) ? '' : 'secondary'}" ${(totalCoins >= 100) ? '' : 'disabled'} onclick="buyCoinBoost()">100 Coins</button>`;
+            container.appendChild(boostDiv);
+
+            // New Fly Upgrade
+            const flyDiv = document.createElement('div'); flyDiv.className = 'shop-item';
+            flyDiv.innerHTML = `<h3>Hover-Jet</h3><p>Fly over obstacles for 30s.<br><b style="color:var(--warning);">Owned: ${flyBoostsOwned}</b></p><button class="shop-btn warning ${(totalCoins >= 150) ? '' : 'secondary'}" ${(totalCoins >= 150) ? '' : 'disabled'} onclick="buyFlyBoost()">150 Coins</button>`;
+            container.appendChild(flyDiv);
+        }
+
+        window.buyColor = function(hex, price) { if (totalCoins >= price) { totalCoins -= price; unlockedColors.push(hex); equipColor(hex); } }
+        window.equipColor = function(hex) { equippedColor = hex; saveData(); renderGarage(); }
+        window.buyExtraTire = function() { if (totalCoins >= 100) { totalCoins -= 100; extraTireUnlocked = true; extraTireEquipped = true; saveData(); renderUpgrades(); } }
+        window.toggleExtraTire = function(equip) { extraTireEquipped = equip; saveData(); renderUpgrades(); }
+        window.buyCoinBoost = function() { if (totalCoins >= 100) { totalCoins -= 100; coinBoostsOwned++; saveData(); renderUpgrades(); } }
+        window.buyFlyBoost = function() { if (totalCoins >= 150) { totalCoins -= 150; flyBoostsOwned++; saveData(); renderUpgrades(); } }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameState === 'playing') {
+                score += 0.1; document.getElementById('scoreVal').innerText = Math.floor(score);
+                
+                // Boost & Timer Logic
+                const isBoostActive = Date.now() < boostEndTime; const isFlyActive = Date.now() < flyEndTime;
+                
+                if (isBoostActive || isFlyActive) {
+                    if (isBoostActive) document.getElementById('boostTimeLeft').innerText = Math.ceil((boostEndTime - Date.now()) / 1000);
+                    if (isFlyActive) document.getElementById('flyTimeLeft').innerText = Math.ceil((flyEndTime - Date.now()) / 1000);
+                } else if (!timerHUD.classList.contains('hidden')) {
+                    timerHUD.classList.add('hidden'); timerHUD.classList.remove('active-anim');
+                }
+
+                if (!isBoostActive) { document.getElementById('coinTimerRow').style.display = 'none'; boostBtnUI.classList.remove('active-boost'); if (coinBoostsOwned === 0) boostBtnUI.classList.add('hidden'); }
+                if (!isFlyActive) { document.getElementById('flyTimerRow').style.display = 'none'; flyBtnUI.classList.remove('active-boost'); if (flyBoostsOwned === 0) flyBtnUI.classList.add('hidden'); }
+
+                // Hover / Fly Logic (Lift car 2.5x above ground)
+                let targetCarY = isFlyActive ? 2.5 : 0;
+                car.position.y += (targetCarY - car.position.y) * 0.1; 
+                // Pitch car up slightly when ascending/descending
+                car.rotation.x = (car.position.y - targetCarY) * 0.1;
+
+                if (Math.floor(score) >= nextCoinScoreTarget) {
+                    const multiplier = isBoostActive ? 3 : 1;
+                    totalCoins += multiplier; coinsEarnedThisRun += multiplier; nextCoinScoreTarget += 5;
+                    document.getElementById('coinInGameVal').innerText = totalCoins; saveData();
+                }
+
+                speed += 0.00015; car.position.x += ((currentLane * laneWidth) - car.position.x) * 0.15;
+                for (let i = 0; i < maxWheels; i++) { if (wheelMeshes[i] && i < 4) { wheelMeshes[i].rotation.x -= speed * 0.8; } }
+
+                roadLinesGroup.position.z += speed; if (roadLinesGroup.position.z > 6) roadLinesGroup.position.z -= 6; 
+                distanceSinceLastObstacle += speed; if (distanceSinceLastObstacle > 30 + (Math.random() * 20)) { spawnObstacle(); distanceSinceLastObstacle = 0; }
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    let obs = obstacles[i];
+                    obs.position.z += speed;
+                    
+                    if (obs.userData.type === 'tire') obs.rotation.y += 0.08; 
+                    
+                    // If setting is enabled, make them float!
+                    if (obs.userData.hovering) {
+                        obs.position.y = obs.userData.baseY + Math.sin(Date.now() * 0.005 + i) * 0.5;
+                    }
+
+                    // Collision: Check if car is safely hovering above it
+                    let carIsHigh = car.position.y > 1.5;
+                    if (obs.position.z > -2 && obs.position.z < 2 && Math.abs(obs.position.x - car.position.x) < 1.4) {
+                        // Only collide if car is low OR if the obstacle is floating high up
+                        let obsIsHigh = obs.position.y > 1.0;
+                        if ((carIsHigh && obsIsHigh) || (!carIsHigh && !obsIsHigh)) {
+                            handleCollision(obs, i);
+                        }
+                    }
+                    if (obs && obs.position.z > 15) { scene.remove(obs); obstacles.splice(i, 1); }
+                }
+            }
+
+            for (let i = flyingObjects.length - 1; i >= 0; i--) {
+                let obj = flyingObjects[i];
+                obj.mesh.position.set(obj.mesh.position.x + obj.vx, obj.mesh.position.y + obj.vy, obj.mesh.position.z + obj.vz);
+                obj.mesh.rotation.set(obj.mesh.rotation.x + obj.rx, obj.mesh.rotation.y + obj.ry, obj.mesh.rotation.z + obj.rx);
+                obj.vy -= 0.02; if (obj.mesh.position.y < -10) { scene.remove(obj.mesh); flyingObjects.splice(i, 1); }
+            }
+
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
